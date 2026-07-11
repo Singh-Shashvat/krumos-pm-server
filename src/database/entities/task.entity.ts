@@ -1,18 +1,27 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { Project } from './project.entity';
 import { User } from './user.entity';
 import { Comment } from './comment.entity';
 import { ActivityLog } from './activity-log.entity';
-import { TaskStatus, TaskPriority } from '@/types/enum';
+import { SubTask } from './subtask.entity';
+import { TaskAssignmentRequest } from './task-assignment-request.entity';
+import { TaskStatus } from '../../modules/tasks/types/task-status.enum';
+import { TaskPriority } from '../../modules/tasks/types/task-priority.enum';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('tasks')
 @Index('IDX_TASK_PROJECT_ID', ['projectId'])
 @Index('IDX_TASK_ASSIGNEE_ID', ['assigneeId'])
 @Index('IDX_TASK_REPORTER_ID', ['reporterId'])
-export class Task {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+@Index('IDX_TASK_PROJECT_STATUS', ['projectId', 'status'])
+export class Task extends AppBaseEntity {
   @Column()
   title: string;
 
@@ -36,7 +45,7 @@ export class Task {
   @Column({ type: 'float', default: 0 })
   order: number;
 
-  @Column({ nullable: true, type: 'timestamp' })
+  @Column({ nullable: true, type: 'timestamptz' })
   dueDate: Date | null;
 
   @Column()
@@ -48,20 +57,14 @@ export class Task {
   @Column()
   reporterId: string;
 
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
-  updatedAt: Date;
-
-  @DeleteDateColumn({ type: 'timestamp with time zone', nullable: true })
-  deletedAt: Date;
-
   @ManyToOne(() => Project, (project) => project.tasks, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'projectId' })
   project: Project;
 
-  @ManyToOne(() => User, (user) => user.assignedTasks, { onDelete: 'SET NULL', nullable: true })
+  @ManyToOne(() => User, (user) => user.assignedTasks, {
+    onDelete: 'SET NULL',
+    nullable: true,
+  })
   @JoinColumn({ name: 'assigneeId' })
   assignee: User;
 
@@ -74,4 +77,10 @@ export class Task {
 
   @OneToMany(() => ActivityLog, (log) => log.task)
   activityLogs: ActivityLog[];
+
+  @OneToMany(() => SubTask, (subtask) => subtask.task)
+  subtasks: SubTask[];
+
+  @OneToMany(() => TaskAssignmentRequest, (req) => req.task)
+  assignmentRequests: TaskAssignmentRequest[];
 }

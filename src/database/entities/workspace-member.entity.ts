@@ -1,16 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Unique } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Unique } from 'typeorm';
 import { User } from './user.entity';
 import { Workspace } from './workspace.entity';
 
-import { WorkspaceRole } from '@/types/enum';
-export { WorkspaceRole };
+import { WorkspaceRole } from '../../modules/members/types/workspace-role.enum';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('workspace_members')
-@Unique('UNQ_WORKSPACEMEMBER_WORKSPACEID_USERID', [ 'workspaceId', 'userId'])
-export class WorkspaceMember {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+@Unique('UNQ_WORKSPACEMEMBER_WORKSPACEID_USERID', ['workspaceId', 'userId'])
+export class WorkspaceMember extends AppBaseEntity {
   @Column({
     type: 'enum',
     enum: WorkspaceRole,
@@ -24,14 +21,15 @@ export class WorkspaceMember {
   @Column()
   workspaceId: string;
 
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @ManyToOne(() => User, (user) => user.workspaceMembers, { onDelete: 'CASCADE' })
+  @ManyToOne(() => User, (user) => user.workspaceMembers, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'userId' })
   user: User;
 
-  @ManyToOne(() => Workspace, (workspace) => workspace.members, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Workspace, (workspace) => workspace.members, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'workspaceId' })
   workspace: Workspace;
 }

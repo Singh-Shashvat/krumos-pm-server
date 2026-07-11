@@ -1,15 +1,20 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { Workspace } from './workspace.entity';
 import { User } from './user.entity';
 import { Task } from './task.entity';
-import { ProjectStatus } from '../../types/enum';
+import { ProjectStatus } from '../../modules/projects/types/project-status.enum';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('projects')
 @Index('IDX_PROJECT_WORKSPACE_ID', ['workspaceId'])
-export class Project {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Project extends AppBaseEntity {
   @Column()
   name: string;
 
@@ -26,25 +31,25 @@ export class Project {
   @Column()
   workspaceId: string;
 
-  @Column()
-  creatorId: string;
+  @Column({ nullable: true })
+  creatorId: string | null;
 
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
+  @Column({ nullable: true, type: 'uuid' })
+  managerId: string | null;
 
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
-  updatedAt: Date;
-
-  @DeleteDateColumn({ type: 'timestamp with time zone', nullable: true })
-  deletedAt: Date;
-
-  @ManyToOne(() => Workspace, (workspace) => workspace.projects, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Workspace, (workspace) => workspace.projects, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'workspaceId' })
   workspace: Workspace;
 
   @ManyToOne(() => User, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'creatorId' })
   creator: User;
+
+  @ManyToOne(() => User, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'managerId' })
+  manager: User;
 
   @OneToMany(() => Task, (task) => task.project)
   tasks: Task[];

@@ -1,13 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { Workspace } from './workspace.entity';
 import { User } from './user.entity';
-import { WorkspaceRole, InvitationStatus } from '@/types/enum';
+import { WorkspaceRole } from '../../modules/members/types/workspace-role.enum';
+import { InvitationStatus } from '../../modules/members/types/invitation-status.enum';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('invitations')
-export class Invitation {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Invitation extends AppBaseEntity {
   @Column()
   email: string;
 
@@ -27,7 +26,7 @@ export class Invitation {
   @Column()
   inviterId: string;
 
-  @Column()
+  @Column({ type: 'timestamptz' })
   expiresAt: Date;
 
   @Column({
@@ -37,10 +36,9 @@ export class Invitation {
   })
   status: InvitationStatus;
 
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @ManyToOne(() => Workspace, (workspace) => workspace.invitations, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Workspace, (workspace) => workspace.invitations, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'workspaceId' })
   workspace: Workspace;
 

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DashboardService } from './dashboard.service';
-import { DashboardController } from './dashboard.controller';
+import { DashboardService } from './services/dashboard.service';
+import { DashboardController } from './controllers/dashboard.controller';
 import { Task } from '../../database/entities/task.entity';
 import { Project } from '../../database/entities/project.entity';
 import { ActivityLog } from '../../database/entities/activity-log.entity';
