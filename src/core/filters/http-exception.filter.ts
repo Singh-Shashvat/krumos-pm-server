@@ -1,64 +1,122 @@
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger, } from '@nestjs/common';
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { Response } from 'express';
-import { AppResponse } from '../dto/api-response.dto';
+import { AppResponse } from '../data/dto/api-response.dto';
+import { AppLogger } from '@/core/looger/app.logger';
+import { EnvConfig } from '../config/env.config';
+import { QueryFailedError } from 'typeorm';
+import { ExceptionResponseBody, PostgresDriverError } from './filters.type';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(AllExceptionsFilter.name)
-  catch(exception: any, host: ArgumentsHost) {
+  private readonly logger = new AppLogger(AllExceptionsFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
 
-    if (!(exception instanceof HttpException)) {
-      this.logger.error(
-        exception?.message || 'Unhandled exception',
-        exception?.stack,
-      )
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let errorCode = 'INTERNAL_SERVER_ERROR';
+    let errorMessage = 'An unexpected error occurred';
+    let details: unknown = null;
+
+    // Handle HttpExceptions (including AppException)
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+
+      const exceptionResponse = exception.getResponse();
+
+      if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
+        const responceBody = exceptionResponse as ExceptionResponseBody;
+        errorCode = responceBody.error ?? HttpStatus[status];
+        errorMessage =
+          typeof responceBody.message === 'string'
+            ? responceBody.message
+            : exception.message;
+
+        details = responceBody.details ?? null;
+
+        if (Array.isArray(responceBody.message)) {
+          errorCode = 'VALIDATION_ERROR';
+          errorMessage = 'Validation failed';
+          details = responceBody.message;
+        }
+      } else {
+        errorCode = HttpStatus[status];
+        errorMessage = exception.message;
+      }
     }
 
-    const status = exception instanceof HttpException 
-      ? exception.getStatus() 
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    // Handle PostgreSQL errors
+    else if (exception instanceof QueryFailedError) {
+      const driverError = (exception as QueryFailedError<PostgresDriverError>)
+        .driverError;
 
-    const exceptionResponse = exception instanceof HttpException 
-      ? exception.getResponse() 
-      : null;
+      const pgCode = driverError.code;
+      details = driverError.detail;
 
-    let errorCode = HttpStatus[status] || 'INTERNAL_SERVER_ERROR';
-    let errorMessage = 'An unexpected error occurred';
-    let details: any = null;
+      switch (pgCode) {
+        case '23505':
+          status = HttpStatus.CONFLICT;
+          errorCode = 'RESOURCE_ALREADY_EXISTS';
+          errorMessage = 'Resource already exists';
+          break;
 
-    if (exception instanceof HttpException) {
-      errorMessage = exception.message;
-      if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
-        // If there's an explicit custom error property, use it; otherwise rely on HttpStatus mapping
-        errorCode = (exceptionResponse as any).error || errorCode;
-        const messageVal = (exceptionResponse as any).message;
-        
-        // Handle validation errors which are sent as an array of messages
-        if (Array.isArray(messageVal)) {
-          errorMessage = 'Validation failed';
-          details = messageVal;
-        } else {
-          errorMessage = messageVal || errorMessage;
-          details = (exceptionResponse as any).details || null;
-        }
+        case '23503':
+          status = HttpStatus.BAD_REQUEST;
+          errorCode = 'INVALID_REQUEST';
+          errorMessage = 'Invalid reference';
+          break;
+
+        case '23502':
+          status = HttpStatus.BAD_REQUEST;
+          errorCode = 'VALIDATION_ERROR';
+          errorMessage = 'Required field is missing';
+          break;
+
+        case '23514':
+          status = HttpStatus.BAD_REQUEST;
+          errorCode = 'VALIDATION_ERROR';
+          errorMessage = 'Constraint validation failed';
+          break;
+
+        default:
+          this.logger.error('Unhandled database error', {
+            code: pgCode,
+            detail: driverError?.detail,
+            message: exception.message,
+          });
       }
-    } else if (exception instanceof Error) {
+    }
+
+    // Handle unexpected errors
+    else if (exception instanceof Error) {
+      this.logger.error('Unhandled exception', {
+        message: exception.message,
+        stack: exception.stack,
+        exceptionName: exception.name,
+      });
+
       errorMessage = exception.message;
-      // In development environments, it might be useful to expose the stack trace in details
-      if (process.env.NODE_ENV !== 'production') {
+
+      if (!new EnvConfig().appConfig.isProduction) {
         details = exception.stack;
       }
     }
 
-    // Force uppercase snake_case for the errorCode, replacing spaces
-    const formattedErrorCode = errorCode
-      .replace(/\s+/g, '_')
-      .toUpperCase();
-
-    response.status(status).json(
-      AppResponse.error(formattedErrorCode, errorMessage, details),
-    );
+    response
+      .status(status)
+      .json(
+        AppResponse.error(
+          errorCode.replace(/\s+/g, '_').toUpperCase(),
+          errorMessage,
+          details,
+        ),
+      );
   }
 }

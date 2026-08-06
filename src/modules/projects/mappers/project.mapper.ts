@@ -1,9 +1,12 @@
 import { Project } from '../../../database/entities/project.entity';
-import { ProjectResponseDto } from '../dto/project-response.dto';
+import { ProjectResponseDto } from '../dto/responses/project-response.dto';
 import { UserMapper } from '../../users/mappers/user.mapper';
 
 export class ProjectMapper {
-  static toResponseDto(project: Project, activeTasksCount?: number): ProjectResponseDto {
+  static toResponseDto(
+    project: Project,
+    activeTasksCount?: number,
+  ): ProjectResponseDto {
     return {
       id: project.id,
       name: project.name,
@@ -14,7 +17,13 @@ export class ProjectMapper {
       createdAt: project.createdAt,
       updatedAt: project.updatedAt,
       activeTasksCount,
-      creator: project.creator ? UserMapper.toSummaryDto(project.creator) : null,
+      creator: project.creator
+        ? UserMapper.toSummaryDto(project.creator)
+        : null,
+      managerId: project.managerId,
+      manager: project.manager
+        ? UserMapper.toSummaryDto(project.manager)
+        : null,
     };
   }
 }

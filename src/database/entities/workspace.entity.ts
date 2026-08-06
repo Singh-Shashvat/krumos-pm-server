@@ -1,13 +1,11 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, OneToMany } from 'typeorm';
+import { Entity, Column, OneToMany } from 'typeorm';
 import { WorkspaceMember } from './workspace-member.entity';
 import { Project } from './project.entity';
 import { Invitation } from './invitation.entity';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('workspaces')
-export class Workspace {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Workspace extends AppBaseEntity {
   @Column()
   name: string;
 
@@ -16,15 +14,6 @@ export class Workspace {
 
   @Column({ type: 'varchar', nullable: true })
   logo?: string | null;
-
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
-  updatedAt: Date;
-
-  @DeleteDateColumn({ type: 'timestamp with time zone', nullable: true })
-  deletedAt: Date;
 
   @OneToMany(() => WorkspaceMember, (member) => member.workspace)
   members: WorkspaceMember[];

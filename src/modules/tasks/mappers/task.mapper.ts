@@ -1,5 +1,5 @@
 import { Task } from '../../../database/entities/task.entity';
-import { TaskResponseDto } from '../dto/task-response.dto';
+import { TaskResponseDto } from '../dto/responses/task-response.dto';
 import { UserMapper } from '../../users/mappers/user.mapper';
 
 export class TaskMapper {
@@ -20,7 +20,35 @@ export class TaskMapper {
       commentsCount,
       assignee: task.assignee ? UserMapper.toSummaryDto(task.assignee) : null,
       reporter: task.reporter ? UserMapper.toSummaryDto(task.reporter) : null,
-      project: task.project ? { id: task.project.id, name: task.project.name } : null,
+      project: task.project
+        ? { id: task.project.id, name: task.project.name }
+        : null,
+      subtasks: task.subtasks
+        ? task.subtasks.map((st) => ({
+            id: st.id,
+            taskId: st.taskId,
+            title: st.title,
+            isCompleted: st.isCompleted,
+            createdBy: st.createdBy,
+            createdAt: st.createdAt,
+            creator: st.creator ? UserMapper.toSummaryDto(st.creator) : null,
+          }))
+        : [],
+      assignmentRequests: task.assignmentRequests
+        ? task.assignmentRequests.map((r) => ({
+            id: r.id,
+            taskId: r.taskId,
+            projectId: r.projectId,
+            requesterId: r.requesterId,
+            managerId: r.managerId,
+            status: r.status,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            requester: r.requester
+              ? UserMapper.toSummaryDto(r.requester)
+              : null,
+          }))
+        : [],
     };
   }
 }

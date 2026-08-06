@@ -1,16 +1,15 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { User } from './user.entity';
 import { Workspace } from './workspace.entity';
 import { Task } from './task.entity';
 import { Invitation } from './invitation.entity';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('notifications')
 @Index('IDX_NOTIFICATION_USER_ID', ['userId'])
-@Index('IDX_NOTIFICATION_ISREAD',['isRead'])
-export class Notification {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+@Index('IDX_NOTIFICATION_ISREAD', ['isRead'])
+@Index('IDX_NOTIFICATION_WORKSPACE_USER', ['workspaceId', 'userId'])
+export class Notification extends AppBaseEntity {
   @Column({ type: 'text' })
   message: string;
 
@@ -31,9 +30,6 @@ export class Notification {
 
   @Column({ type: 'varchar', nullable: true })
   invitationId: string | null;
-
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
 
   @ManyToOne(() => User, (user) => user.notifications, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'userId' })

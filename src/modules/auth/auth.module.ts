@@ -1,15 +1,14 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { EnvConfig } from '../../core/config/env.config';
-import { AuthService } from './auth.service';
-import { AuthController } from './auth.controller';
+import { AuthService } from './services/auth.service';
+import { AuthController } from './controllers/auth.controller';
 import { UsersModule } from '../users/users.module';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { GoogleStrategy } from './strategies/google.strategy';
-import { JwtStrategy } from './strategies/jwt.strategy';
-import { JwtAuthGuard } from '../../core/guards/jwt-auth.guard';
 
+@Global()
 @Module({
   imports: [
     PassportModule,
@@ -17,16 +16,16 @@ import { JwtAuthGuard } from '../../core/guards/jwt-auth.guard';
     WorkspacesModule,
     JwtModule.registerAsync({
       inject: [EnvConfig],
-      useFactory: async (envConfig: EnvConfig) => ({
+      useFactory: (envConfig: EnvConfig) => ({
         secret: envConfig.jwtConfig.jwtSecret,
         signOptions: {
-          expiresIn: envConfig.jwtConfig.jwtExpiry as any,
+          expiresIn: envConfig.jwtConfig.jwtExpiry,
         },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, GoogleStrategy, JwtStrategy],
-  exports: [AuthService],
+  providers: [AuthService, GoogleStrategy],
+  exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

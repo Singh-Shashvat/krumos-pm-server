@@ -2,45 +2,69 @@ import * as dotenv from 'dotenv';
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { NodeEnvEnum } from '@/types/enum';
+import type { StringValue } from 'ms';
 
 dotenv.config();
 
-const envSchema = z.object({
-  // Application envs
-  NODE_ENV: z.enum(NodeEnvEnum).default(NodeEnvEnum.LOCAL),
-  PORT: z.string().default('3000'),
-  APP_VERSION: z.string().default('0.0.0'),
-  API_ACCESS_KEY: z.string().optional(),
-  FRONTEND_URL: z
-    .string()
-    .default('http://localhost:3000')
-    .transform((val) => val.split(',').map((url) => url.trim()))
-    .refine((urls) => urls.every((url) => url.length > 0), {
-      message: 'FRONTEND_URL cannot contain empty values',
-    }),
+const INSECURE_JWT_SECRETS = [
+  'super-secret-key-change-me',
+  'change-me',
+  'secret',
+  'jwt-secret',
+];
 
-  // jwt envs
-  JWT_SECRET: z.string().default('super-secret-key-change-me'),
-  JWT_EXPIRY: z.string().default('24h'),
+const envSchema = z
+  .object({
+    // Application envs
+    NODE_ENV: z.enum(NodeEnvEnum).default(NodeEnvEnum.LOCAL),
+    PORT: z.string().default('3000'),
+    APP_VERSION: z.string().default('0.0.0'),
+    API_ACCESS_KEY: z.string().optional(),
+    FRONTEND_URL: z
+      .string()
+      .default('http://localhost:3000')
+      .transform((val) => val.split(',').map((url) => url.trim()))
+      .refine((urls) => urls.every((url) => url.length > 0), {
+        message: 'FRONTEND_URL cannot contain empty values',
+      }),
 
-  //database connection
-  DATABASE_URL: z.string().optional(),
-  DB_HOST: z.string().optional(),
-  DB_PORT: z.string().optional(),
-  DB_USERNAME: z.string().optional(),
-  DB_PASSWORD: z.string().optional(),
-  DB_DATABASE: z.string().optional(),
+    // jwt envs
+    JWT_SECRET: z.string(),
+    JWT_EXPIRY: z.string().default('24h'),
 
-  //Google-OAuth credentials
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_SECRET: z.string().optional(),
-  GOOGLE_CALLBACK_URL: z.string().optional(),
+    //database connection
+    DATABASE_URL: z.string().optional(),
+    DB_HOST: z.string().optional(),
+    DB_PORT: z.string().optional(),
+    DB_USERNAME: z.string().optional(),
+    DB_PASSWORD: z.string().optional(),
+    DB_DATABASE: z.string().optional(),
 
-  // Transactional Email (Brevo / Resend)
-  BREVO_API_KEY: z.string().optional(),
-  RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default('onboarding@resend.dev'),
-});
+    //Google-OAuth credentials
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_SECRET: z.string().optional(),
+    GOOGLE_CALLBACK_URL: z.string().optional(),
+
+    // Transactional Email (Brevo / Resend)
+    BREVO_API_KEY: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().default('onboarding@resend.dev'),
+  })
+  .superRefine((data, ctx) => {
+    // Reject insecure JWT secrets in non-local environments
+    if (
+      data.NODE_ENV !== NodeEnvEnum.LOCAL &&
+      INSECURE_JWT_SECRETS.includes(data.JWT_SECRET.toLowerCase())
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_SECRET'],
+        message:
+          'JWT_SECRET must be set to a secure, unique value in non-local environments. ' +
+          'The current value is an insecure default.',
+      });
+    }
+  });
 
 type EnvType = z.infer<typeof envSchema>;
 
@@ -52,11 +76,25 @@ export class EnvConfig {
     const parsedEnv = envSchema.safeParse(process.env);
 
     if (!parsedEnv.success) {
-      console.error('❌ Environment validation failed:', parsedEnv.error.format());
+      console.error(
+        '❌ Environment validation failed:',
+        parsedEnv.error.format(),
+      );
       throw new Error('Invalid environment configuration');
     }
 
     this.envConfig = parsedEnv.data;
+
+    // Warn in local mode if using insecure JWT secret
+    if (
+      this.envConfig.NODE_ENV === NodeEnvEnum.LOCAL &&
+      INSECURE_JWT_SECRETS.includes(this.envConfig.JWT_SECRET.toLowerCase())
+    ) {
+      console.warn(
+        '⚠️  WARNING: Using insecure default JWT_SECRET. ' +
+          'This is acceptable for local development only.',
+      );
+    }
   }
 
   get dbConfig() {
@@ -88,7 +126,8 @@ export class EnvConfig {
       throw new Error('Environment not initialized');
     }
 
-    const { GOOGLE_CLIENT_ID, GOOGLE_SECRET, GOOGLE_CALLBACK_URL } = this.envConfig;
+    const { GOOGLE_CLIENT_ID, GOOGLE_SECRET, GOOGLE_CALLBACK_URL } =
+      this.envConfig;
     return {
       clientID: GOOGLE_CLIENT_ID,
       secret: GOOGLE_SECRET,
@@ -104,7 +143,7 @@ export class EnvConfig {
     const { JWT_SECRET, JWT_EXPIRY } = this.envConfig;
     return {
       jwtSecret: JWT_SECRET,
-      jwtExpiry: JWT_EXPIRY,
+      jwtExpiry: JWT_EXPIRY as StringValue,
     };
   }
 

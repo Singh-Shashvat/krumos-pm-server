@@ -1,15 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
+import { Entity, Column, OneToMany } from 'typeorm';
 import { WorkspaceMember } from './workspace-member.entity';
 import { Task } from './task.entity';
 import { Comment } from './comment.entity';
 import { ActivityLog } from './activity-log.entity';
 import { Notification } from './notification.entity';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('users')
-export class User {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class User extends AppBaseEntity {
   @Column({ unique: true })
   email: string;
 
@@ -18,12 +16,6 @@ export class User {
 
   @Column({ type: 'varchar', nullable: true })
   picture: string | null;
-
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
-  updatedAt: Date;
 
   @OneToMany(() => WorkspaceMember, (member: WorkspaceMember) => member.user)
   workspaceMembers: WorkspaceMember[];
@@ -40,6 +32,9 @@ export class User {
   @OneToMany(() => ActivityLog, (log: ActivityLog) => log.performer)
   activityLogs: ActivityLog[];
 
-  @OneToMany(() => Notification, (notification: Notification) => notification.user)
+  @OneToMany(
+    () => Notification,
+    (notification: Notification) => notification.user,
+  )
   notifications: Notification[];
 }

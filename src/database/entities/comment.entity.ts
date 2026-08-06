@@ -1,14 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { Task } from './task.entity';
 import { User } from './user.entity';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('comments')
 @Index('IDX_COMMENT_TASK_ID', ['taskId'])
 @Index('IDX_COMMENT_AUTHOR_ID', ['authorId'])
-export class Comment {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class Comment extends AppBaseEntity {
   @Column({ type: 'text' })
   text: string;
 
@@ -17,12 +15,6 @@ export class Comment {
 
   @Column()
   authorId: string;
-
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
-
-  @UpdateDateColumn({ type: 'timestamp with time zone' })
-  updatedAt: Date;
 
   @ManyToOne(() => Task, (task) => task.comments, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'taskId' })

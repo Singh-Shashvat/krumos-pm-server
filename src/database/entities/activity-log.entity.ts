@@ -1,13 +1,11 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { Task } from './task.entity';
 import { User } from './user.entity';
+import { AppBaseEntity } from '../../core/data/entities/appBase.entity';
 
 @Entity('activity_logs')
-@Index('IDX_ACTIVITYLOG_TASKID',['taskId'])
-export class ActivityLog {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+@Index('IDX_ACTIVITYLOG_TASKID', ['taskId'])
+export class ActivityLog extends AppBaseEntity {
   @Column()
   eventType: string; // e.g. 'TASK_CREATED', 'STATUS_CHANGED', 'ASSIGNEE_CHANGED', etc.
 
@@ -25,9 +23,6 @@ export class ActivityLog {
 
   @Column()
   performerId: string;
-
-  @CreateDateColumn({ type: 'timestamp with time zone' })
-  createdAt: Date;
 
   @ManyToOne(() => Task, (task) => task.activityLogs, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'taskId' })

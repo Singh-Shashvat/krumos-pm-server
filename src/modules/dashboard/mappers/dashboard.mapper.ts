@@ -1,5 +1,5 @@
 import { ActivityLog } from '../../../database/entities/activity-log.entity';
-import { RecentActivityResponseDto } from '../dto/recent-activity-response.dto';
+import { RecentActivityResponseDto } from '../dto/responses/recent-activity-response.dto';
 import { UserMapper } from '../../users/mappers/user.mapper';
 
 export class DashboardMapper {
