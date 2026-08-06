@@ -42,6 +42,10 @@ export class AuthController {
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({ summary: 'Initiate Google OAuth login flow' })
   @ApiAppResponse({ type: String })
+  async googleAuth() {
+    // Handled by GoogleOAuthGuard redirection
+  }
+
   @Get('google/callback')
   @Public()
   @UseGuards(GoogleOAuthGuard)
@@ -75,9 +79,9 @@ export class AuthController {
       maxAge: 24 * 60 * 60 * 1000,
     });
 
-    // Redirect to frontend callback page
+    // Redirect to frontend callback page with the token
     const frontendUrl = this.envConfig.appConfig.primaryFrontendUrl;
-    return res.redirect(`${frontendUrl}/auth/callback`);
+    return res.redirect(`${frontendUrl}/auth/callback?token=${accessToken}`);
   }
 
   @Get('me')
